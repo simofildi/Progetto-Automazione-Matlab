@@ -45,7 +45,8 @@ La guida completa è qui sotto, ed è anche nel file [`GUIDA.pdf`](GUIDA.pdf).
 | Il riconoscimento non parte | Controllate che la cartella `modelli` contenga oggetti, frutta e bottiglie |
 | Il PC non è collegato a nessuna rete | Collegate il PC al Wi-Fi |
 | Java non trovato | **MATLAB R2026a o più recente:** installate il pacchetto gratuito [MATLAB Support for OpenJDK](https://www.mathworks.com/matlabcentral/fileexchange/180823-matlab-support-for-openjdk) (pulsante **Download**, poi doppio clic sul file scaricato). **MATLAB R2025b o precedente** (o se il pacchetto risulta "unavailable"): installate [Amazon Corretto 11](https://docs.aws.amazon.com/corretto/latest/corretto-11-ug/downloads-list.html) (su Mac M1/M2/M3 il `.pkg` aarch64). Poi riavviate MATLAB. Se Java manca ancora, in MATLAB scrivete `jenv('/Library/Java/JavaVirtualMachines/amazon-corretto-11.jdk/Contents/Home')` e riavviate |
-| Il vostro MATLAB è più vecchio di quello che ha preparato i modelli (per esempio R2025b) | Installate anche **Deep Learning Toolbox Converter for ONNX Model Format** (Home → Add-Ons, gratuito). La prima volta ogni modello viene preparato per il vostro PC in circa 20 secondi, poi parte subito |
+| "I modelli sono stati preparati con MATLAB R2026b…" | Il vostro MATLAB è più vecchio: aggiornatelo a R2026b (Home → Help → Check for Updates, oppure installate R2026b) |
+| Mac con processore Intel (MATLAB fermo a R2025b) | Non dovete fare niente: il kit usa da solo una versione del modello fatta apposta per questi Mac (un po' più lenta, circa 0,1 s a foto) |
 
 **Niente Python, niente installazioni.** La rete YOLOE gira dentro MATLAB con Deep Learning Toolbox, che fa parte della licenza della scuola. I modelli li prepara il docente e sono già nel kit.
 
@@ -161,5 +162,4 @@ Al posto della Constant mettete la vostra logica: contare gli oggetti, confronta
 | Un oggetto non viene mai trovato | Abbassate la soglia, oppure controllate con `r.trova("...")` che l'etichetta sia nel modello |
 | "Il modello non conosce: …" | Scegliete tra le etichette elencate nel messaggio, oppure chiedete un modello nuovo al docente |
 | "Java non trovato" oppure "no runtime environment for Java" | Vedete la riga "Java non trovato" del Passo 0: MATLAB Support for OpenJDK (R2026a e successivi) oppure Amazon Corretto 11 (R2025b e precedenti) |
-| "Il vostro MATLAB è più vecchio…" | Installate **Deep Learning Toolbox Converter for ONNX Model Format** da Home → Add-Ons e riprovate |
 | "Serve Deep Learning Toolbox" | **Home → Add-Ons → Get Add-Ons**, cercate Deep Learning Toolbox e installatelo, poi rieseguite `INIZIA_QUI` |

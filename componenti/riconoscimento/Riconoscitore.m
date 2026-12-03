@@ -76,7 +76,11 @@ classdef Riconoscitore < handle
             % niente antialias: la rete e' addestrata con il ridimensionamento semplice
             tela(dy + (1:nh), dx + (1:nw), :) = imresize(img, [nh nw], 'bilinear', 'Antialiasing', false);
 
-            Y = extractdata(predict(obj.Rete, dlarray(single(tela) / 255, 'SSCB')));
+            if isstruct(obj.Rete)                                    % grafo.mat (MATLAB piu' vecchi)
+                Y = esegui_grafo(obj.Rete, permute(single(tela) / 255, [2 1 3])).';
+            else                                                     % rete.mat (dlnetwork)
+                Y = extractdata(predict(obj.Rete, dlarray(single(tela) / 255, 'SSCB')));
+            end
             Y = double(reshape(Y, 4 + numel(obj.Etichette), []));   % righe: cx cy w h, punteggi
             punteggi = Y(5:end, :);
             if ~isempty(obj.Classi)                                  % solo le etichette scelte
@@ -312,14 +316,24 @@ if ~isfile(file)
     end
 end
 
+if usaGrafo() && isfile(fullfile(cartella, 'grafo.mat'))
+    % Mac con processore Intel: MATLAB fermo a R2025b, rete.mat non si apre.
+    % grafo.mat e' la stessa rete come semplici numeri e si apre con qualsiasi versione.
+    g = load(fullfile(cartella, 'grafo.mat'));
+    etichette = strip(splitlines(string(fileread(fullfile(cartella, 'etichette.txt')))));
+    etichette = etichette(etichette ~= "");
+    net = g; lato = g.formaIngresso(end);
+    m(chiave) = struct('net', net, 'etichette', etichette, 'lato', lato); %#ok<NASGU> (handle)
+    return
+end
 if ~matUsabile(file)
     % rete.mat e' stato salvato da un MATLAB piu' nuovo: si ricrea il modello da rete.onnx,
     % una volta sola, in una cartella di questo PC (prefdir, diversa per ogni versione di MATLAB)
     onnx = fullfile(cartella, 'rete.onnx');
     if ~isfile(onnx)
-        error('Riconoscitore:versione', ['Il modello "%s" e'' stato preparato con un MATLAB piu'' recente ' ...
-            'del vostro (%s). Aggiornate MATLAB oppure chiedete al docente il modello con il file rete.onnx.'], ...
-            nomeCartella, "R" + version('-release'));
+        error('Riconoscitore:versione', ['I modelli sono stati preparati con MATLAB %s e il vostro e'' %s. ' ...
+            'Aggiornate MATLAB a %s (o piu'' recente) e riprovate.'], ...
+            versioneModello(file), "R" + version('-release'), versioneModello(file));
     end
     cache = fullfile(prefdir, 'KitTelefono_modelli');
     file = fullfile(cache, nomeCartella, 'rete.mat');
@@ -343,10 +357,21 @@ net = v.net; etichette = string(v.etichette(:)); lato = v.lato;
 m(chiave) = struct('net', net, 'etichette', etichette, 'lato', lato); %#ok<NASGU> (handle)
 end
 
+function si = usaGrafo()
+% grafo.mat solo sui Mac con processore Intel (e per le prove del docente).
+si = (ismac && strcmp(computer('arch'), 'maci64')) || getenv('KIT_TELEFONO_USA_ONNX') == "grafo";
+end
+
+function v = versioneModello(file)
+v = "R2026b";
+f = fullfile(fileparts(file), 'versione_matlab.txt');
+if isfile(f), v = strtrim(string(fileread(f))); end
+end
+
 function ok = matUsabile(file)
 % rete.mat si puo' aprire solo con la stessa versione di MATLAB che l'ha salvato, o una piu' nuova.
 % La versione e' scritta in versione_matlab.txt, accanto a rete.mat (senza aprire rete.mat).
-if getenv('KIT_TELEFONO_USA_ONNX') == "1", ok = false; return; end      % solo per le prove
+if any(getenv('KIT_TELEFONO_USA_ONNX') == ["1", "grafo"]), ok = false; return; end   % solo per le prove
 creatoCon = "R2026b";                             % i primi modelli del kit
 f = fullfile(fileparts(file), 'versione_matlab.txt');
 if isfile(f), creatoCon = strtrim(string(fileread(f))); end
