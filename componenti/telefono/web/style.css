@@ -148,12 +148,13 @@ h1 { font-family: var(--display); font-size: 34px; font-weight: 700; letter-spac
 .voce.no { background: rgba(255, 69, 58, 0.34); }
 
 /* segmented control Video | Foto */
-.segmentato { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 196px; padding: 2px;
+.segmentato { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr; width: 264px; padding: 2px;
   border-radius: 10px; margin-bottom: 18px; }
-.segmentato .cursore { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 8px;
+.segmentato .cursore { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / 3); border-radius: 8px;
   background: rgba(255, 255, 255, 0.92); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
   transition: transform 0.28s cubic-bezier(0.3, 0.7, 0.2, 1); }
 .segmentato.foto .cursore { transform: translateX(100%); }
+.segmentato.dati .cursore { transform: translateX(200%); }
 .segmentato button { position: relative; z-index: 1; border: none; background: none; padding: 7px 0;
   font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.85); transition: color 0.2s; }
 .segmentato button.attivo { color: #000; }
@@ -172,9 +173,15 @@ h1 { font-family: var(--display); font-size: 34px; font-weight: 700; letter-spac
   background: transparent; padding: 0; display: grid; place-items: center; }
 .otturatore .interno { width: 58px; height: 58px; border-radius: 50%; background: #fff;
   transition: all 0.25s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.otturatore.dati .interno { background: #0a84ff; }
+.otturatore.scatto .interno { transform: scale(0.8); }
 .otturatore.video .interno { background: #ff3b30; width: 28px; height: 28px; border-radius: 7px; }
 .otturatore.video.in-pausa .interno { width: 58px; height: 58px; border-radius: 50%; }
 .otturatore:active .interno { transform: scale(0.88); }
 .otturatore .icona-indietro { display: none; position: absolute; width: 26px; height: 26px; color: #000; }
 .otturatore.rifai .icona-indietro { display: block; }
 .otturatore.attesa .interno { opacity: 0.45; }
+
+/* modalita' Dati: lampo a ogni scatto */
+#lampo { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+#lampo.acceso { opacity: 0.7; transition: none; }

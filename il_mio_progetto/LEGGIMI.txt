@@ -8,3 +8,6 @@ Per iniziare copiate qui un esempio e dategli un nome vostro, per esempio:
 (in Simulink: File > Save As, scegliete questa cartella)
 
 Gli esempi copiati qui funzionano lo stesso: trovano da soli il resto del kit.
+
+La sottocartella dati/ la crea ACQUISISCI_DATI: dentro ci sono le foto (images/),
+i riquadri disegnati con ETICHETTA_FOTO (labels/) e i nomi delle classi (classes.txt).

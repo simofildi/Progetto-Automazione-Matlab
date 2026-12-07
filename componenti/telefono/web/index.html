@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icona.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icona.svg">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <title>MATLAB Cam</title>
 </head>
 <body>
@@ -80,6 +80,7 @@
   <video id="video" playsinline muted autoplay></video>
   <img id="foto" class="nascosto" alt="">
   <canvas id="sovrapposizione"></canvas>
+  <div id="lampo"></div>
 
   <header class="barra-alta">
     <div class="riga-pillole">
@@ -103,6 +104,7 @@
       <span class="cursore"></span>
       <button data-modo="video" role="tab" class="attivo">Video</button>
       <button data-modo="foto" role="tab">Foto</button>
+      <button data-modo="dati" role="tab">Dati</button>
     </div>
 
     <div class="comandi">
@@ -115,6 +117,6 @@
   <input id="input-foto" type="file" accept="image/*" capture="environment" class="nascosto">
 </section>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

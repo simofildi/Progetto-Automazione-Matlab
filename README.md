@@ -28,8 +28,9 @@ La guida completa è qui sotto, ed è anche nel file [`GUIDA.pdf`](GUIDA.pdf).
 | `PROVA_MATLAB.m` | Esempio completo in MATLAB | Lo provate, poi lo copiate in `il_mio_progetto` |
 | `PROVA_SIMULINK.slx` | Esempio completo in Simulink, con i tre blocchi già collegati | Lo provate, poi lo copiate in `il_mio_progetto` |
 | `blocchi_telefono.slx` | La libreria dei tre blocchi Simulink | Trascinate i blocchi nei vostri modelli |
+| `ACQUISISCI_DATI.m`, `ETICHETTA_FOTO.m` | Foto dal telefono e riquadri, per insegnare oggetti nuovi | Li usate quando la rete non conosce un oggetto |
 | `il_mio_progetto/` | **La vostra cartella** | Salvate qui tutti i vostri file |
-| `modelli/` | Le reti YOLOE: `oggetti`, `frutta`, `bottiglie` | Scegliete quale usare |
+| `modelli/` | I modelli: `oggetti`, `frutta`, `bottiglie` e quelli che create voi | Scegliete quale usare |
 | `componenti/` | Il "motore": collegamento con il telefono, Riconoscitore, funzioni dei blocchi | **Non si modifica** |
 
 ## Passo 0 – Preparare il PC (10 minuti)
@@ -40,15 +41,14 @@ La guida completa è qui sotto, ed è anche nel file [`GUIDA.pdf`](GUIDA.pdf).
 
 | Messaggio [!!] | Cosa fare |
 | --- | --- |
-| MATLAB troppo vecchio | Installate R2023b o più recente |
+| MATLAB troppo vecchio | Serve R2026b o più recente (Home → Help → Check for Updates). Sui Mac con processore Intel basta R2023b |
 | Manca Simulink, Image Processing Toolbox o Deep Learning Toolbox | **Home → Add-Ons → Get Add-Ons**, cercate il nome e installatelo |
 | Il riconoscimento non parte | Controllate che la cartella `modelli` contenga oggetti, frutta e bottiglie |
 | Il PC non è collegato a nessuna rete | Collegate il PC al Wi-Fi |
 | Java non trovato | **MATLAB R2026a o più recente:** installate il pacchetto gratuito [MATLAB Support for OpenJDK](https://www.mathworks.com/matlabcentral/fileexchange/180823-matlab-support-for-openjdk) (pulsante **Download**, poi doppio clic sul file scaricato). **MATLAB R2025b o precedente** (o se il pacchetto risulta "unavailable"): installate [Amazon Corretto 11](https://docs.aws.amazon.com/corretto/latest/corretto-11-ug/downloads-list.html) (su Mac M1/M2/M3 il `.pkg` aarch64). Poi riavviate MATLAB. Se Java manca ancora, in MATLAB scrivete `jenv('/Library/Java/JavaVirtualMachines/amazon-corretto-11.jdk/Contents/Home')` e riavviate |
-| "I modelli sono stati preparati con MATLAB R2026b…" | Il vostro MATLAB è più vecchio: aggiornatelo a R2026b (Home → Help → Check for Updates, oppure installate R2026b) |
-| Mac con processore Intel (MATLAB fermo a R2025b) | Non dovete fare niente: il kit usa da solo una versione del modello fatta apposta per questi Mac (un po' più lenta, circa 0,1 s a foto) |
+| Mac con processore Intel (MATLAB fermo a R2025b) | Non dovete fare niente: su questi Mac il kit usa da solo una versione della rete fatta apposta, un po' più lenta |
 
-**Niente Python, niente installazioni.** La rete YOLOE gira dentro MATLAB con Deep Learning Toolbox, che fa parte della licenza della scuola. I modelli li prepara il docente e sono già nel kit.
+Non serve Python né altro da installare: la rete YOLOE gira dentro MATLAB con Deep Learning Toolbox, che fa parte della licenza della scuola. I tre modelli di partenza sono già nel kit; gli altri li create voi (vedete "Insegnare oggetti nuovi").
 
 ## Passo 1 – Collegare il telefono (5 minuti)
 
@@ -65,7 +65,7 @@ Il telefono non installa niente: usa il browser (Safari su iPhone, Chrome su And
 
 **Funziona se** sul telefono compaiono il nome del PC, la scritta **MATLAB sta analizzando** e "Vedo N oggetti" con i riquadri sugli oggetti. Per fermare chiudete la figura "Prova MATLAB": il telefono resta collegato. Un PC accetta un solo telefono alla volta.
 
-In basso sul telefono c'è il selettore **Video | Foto**. In **Video** le immagini partono di continuo, circa 10 al secondo, e il pulsante rosso mette in pausa. In **Foto** il pulsante bianco scatta una foto: resta ferma sullo schermo con i riquadri finché non premete la freccia. In alto il telefono mostra cosa sta cercando MATLAB, per esempio "oggetti · bottle, cup · max 5".
+In basso sul telefono c'è il selettore **Video | Foto | Dati**. In **Video** le immagini partono di continuo, fino a 15 al secondo, e il pulsante rosso mette in pausa. In **Foto** il pulsante bianco scatta una foto: resta ferma sullo schermo con i riquadri finché non premete la freccia. In **Dati** il pulsante blu scatta una foto e `ACQUISISCI_DATI` la salva nel PC, senza analizzarla: serve a raccogliere le foto per insegnare oggetti nuovi. In alto il telefono mostra cosa sta cercando MATLAB, per esempio "oggetti · bottle, cup · max 5".
 
 ## Il componente Telefono
 
@@ -74,7 +74,7 @@ Collega il telefono al PC. Lo usate con quattro comandi:
 | Comando | Cosa fa |
 | --- | --- |
 | `tel = Telefono();` | Avvia il collegamento e mostra la finestra con il QR code |
-| `[img, info] = tel.snapshot("Nuovo", true);` | Restituisce l'ultima foto (RGB `uint8`); con `"Nuovo", true` aspetta una foto mai letta. `info` ha `numero`, `nuovo`, `fps`, `collegato` |
+| `[img, info] = tel.snapshot("Nuovo", true);` | Restituisce l'ultima foto (RGB `uint8`); con `"Nuovo", true` aspetta una foto mai letta. `info` ha `numero`, `nuovo`, `fps`, `collegato`, `modo` (`"video"`, `"foto"` o `"dati"`) |
 | `tel.inviaRisultato(r);` | Mostra il risultato `r` sullo schermo del telefono |
 | `tel.chiudi();` | Chiude il collegamento (`tel.mostra()` riapre la finestra del QR) |
 
@@ -109,9 +109,40 @@ Trova gli oggetti in una foto con una rete **YOLOE** (Ultralytics) che gira dent
 
 `ogg` è una tabella con una riga per oggetto: `ogg.Etichetta` (il nome), `ogg.Punteggio` (da 0 a 1), `ogg.Box` (`[x y larghezza altezza]` in pixel) e `ogg.Classe` (il numero dell'etichetta).
 
-**I modelli.** Nel kit ci sono `oggetti` (80 oggetti comuni), `frutta` (apple, pear, orange, banana, lemon) e `bottiglie` (coca-cola bottle, water bottle, aluminum can, glass). Ogni modello è una cartella dentro `modelli`: non modificatela.
+**I modelli.** Nel kit ci sono `oggetti` (80 oggetti comuni), `frutta` (apple, pear, orange, banana, lemon) e `bottiglie` (coca-cola bottle, water bottle, aluminum can, glass). Ogni modello è una cartella dentro `modelli` con un file `classi.mat`. Per riconoscere altro create un modello vostro, come spiegato qui sotto.
 
-**Volete riconoscere altro?** Mandate al docente l'elenco delle etichette in inglese, con nomi semplici e concreti come in una didascalia: `apple`, `water bottle`, `safety helmet`. Il docente crea il modello con Ultralytics e ve lo dà come cartella, da copiare in `modelli`.
+## Insegnare oggetti nuovi
+
+Per ogni classe il modello salva un'**impronta**: 512 numeri che descrivono l'oggetto. La rete calcola gli stessi 512 numeri per ogni zona della foto e li confronta con le impronte: dove sono simili, c'è l'oggetto. Un'impronta si ottiene in due modi, e nello stesso modello potete usarli entrambi:
+
+- **da un nome in inglese**, per gli oggetti che la rete conosce già (`hard hat`, `safety glasses`, `work gloves`…);
+- **da alcune foto con i riquadri**, per gli oggetti che la rete non conosce o che riconosce male (una mascherina FFP2, il gilet di un'azienda…). Si calcola l'impronta di ogni riquadro e si fa la media. La rete non viene addestrata di nuovo: ci vogliono pochi secondi.
+
+**1. Classi da nomi.** Cercate le parole che la rete conosce, poi create il modello:
+
+```matlab
+cerca_parole("glass")       % safety glasses, eyeglasses, wine glass, ...
+insegna("dpi", Testo=["hard hat", "safety glasses", "work gloves"])
+r = Riconoscitore("dpi");
+```
+
+**2. Classi da foto scattate da voi.**
+
+1. Aprite **`ACQUISISCI_DATI.m`** e premete Run. Sul telefono scegliete **Dati** e scattate: ogni foto finisce in `il_mio_progetto/dati/images`.
+2. Aprite **`ETICHETTA_FOTO.m`** e premete Run. Aggiungete la classe (per esempio `ffp2 mask`), premete **+ Disegna riquadro** (o il tasto R) e trascinate un rettangolo attorno all'oggetto. Con le frecce passate alla foto successiva. Tutto si salva da solo.
+3. Premete **Insegna al modello…**: scrivete il nome del modello e, se volete, altre classi da nomi (`hard hat, work gloves`).
+
+**Quante foto?** Nelle prove con giubbotti e scarpe da lavoro, 1 foto dava risultati scarsi, **5 foto per oggetto** già buoni, 20 non miglioravano di più. Cambiate angolazione, distanza, luce e sfondo tra una foto e l'altra, e disegnate il riquadro stretto attorno all'oggetto.
+
+**3. Classi da un dataset scaricato.** Va bene qualsiasi dataset in formato **YOLO** (per esempio da Roboflow Universe o Ultralytics): una cartella con `data.yaml` (o `classes.txt`), `images/` e `labels/`. Non serve etichettarlo:
+
+```matlab
+insegna("dpi", Testo=["hard hat"], Dati="percorso/del/dataset/train", Classi=["Vest", "mask"], MaxFoto=30)
+```
+
+`Classi` sceglie quali classi del dataset usare; `MaxFoto` quante foto al massimo prendere per ogni classe (scelte lungo tutto il dataset). Anche `il_mio_progetto/dati`, la cartella di `ACQUISISCI_DATI` ed `ETICHETTA_FOTO`, è in formato YOLO: si può passare a `insegna` con `Dati="il_mio_progetto/dati"`, e si possono aggiungere foto quando si vuole.
+
+Il modello finisce in `modelli/<nome>` (un file `classi.mat` di pochi kB) e si usa come gli altri: `Riconoscitore("<nome>")`, oppure il campo Modello del blocco Riconoscitore in Simulink. Se create di nuovo un modello con lo stesso nome, quello vecchio viene sostituito.
 
 ## I blocchi Simulink
 
@@ -148,7 +179,7 @@ Al posto della Constant mettete la vostra logica: contare gli oggetti, confronta
 - [ ] Avete misurato quante volte li riconosce correttamente, con almeno 20 foto
 - [ ] In Simulink: Fotocamera → Riconoscitore → la vostra logica → Schermo
 
-**Fasi successive (prossime lezioni).** Aggiungerete una valutazione del rischio. Poi insegnerete alla rete a riconoscere i DPI (casco, giubbotto, guanti, occhiali) e modificherete lo schema Simulink di conseguenza. La nuova rete si inserisce nel kit come un qualsiasi altro modello della cartella `modelli`.
+**Fasi successive (prossime lezioni).** Aggiungerete una valutazione del rischio. Poi insegnerete alla rete a riconoscere i DPI (casco, giubbotto, guanti, occhiali, mascherine…), con almeno 4 classi tra nomi e foto, e modificherete lo schema Simulink di conseguenza. Il nuovo modello si usa come qualsiasi altro della cartella `modelli`.
 
 ## Problemi frequenti
 
@@ -160,6 +191,9 @@ Al posto della Constant mettete la vostra logica: contare gli oggetti, confronta
 | Il telefono dice "MATLAB non sta leggendo" | Il collegamento c'è, ma non gira nessun programma: eseguite il vostro script o aprite/avviate il modello Simulink |
 | Ho chiuso la finestra del QR | Il collegamento resta attivo: `tel.mostra()` la riapre |
 | Un oggetto non viene mai trovato | Abbassate la soglia, oppure controllate con `r.trova("...")` che l'etichetta sia nel modello |
-| "Il modello non conosce: …" | Scegliete tra le etichette elencate nel messaggio, oppure chiedete un modello nuovo al docente |
+| "Il modello non conosce: …" | Scegliete tra le etichette elencate nel messaggio, oppure create un modello vostro con `insegna` |
+| "… non è nel vocabolario" | Provate un sinonimo con `cerca_parole`, oppure insegnate l'oggetto con le foto |
+| Il telefono in modalità Dati dice "MATLAB non risponde" | Avviate `ACQUISISCI_DATI.m` |
+| Un oggetto insegnato con le foto si confonde con altri | Aggiungete foto più varie (5–20), alzate la soglia, disegnate riquadri stretti |
 | "Java non trovato" oppure "no runtime environment for Java" | Vedete la riga "Java non trovato" del Passo 0: MATLAB Support for OpenJDK (R2026a e successivi) oppure Amazon Corretto 11 (R2025b e precedenti) |
 | "Serve Deep Learning Toolbox" | **Home → Add-Ons → Get Add-Ons**, cercate Deep Learning Toolbox e installatelo, poi rieseguite `INIZIA_QUI` |

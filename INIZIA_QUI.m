@@ -7,8 +7,15 @@ addpath(genpath(radice));
 fprintf('\n===== Controllo del PC =====\n\n');
 problemi = 0;
 
-if isMATLABReleaseOlderThan("R2023b")
-    fprintf('[!!] MATLAB %s: serve R2023b o piu'' recente.\n', version('-release'));
+% La rete del kit si apre con il MATLAB che l'ha preparata (R2026b) o piu' recente.
+% I Mac con processore Intel usano una versione a parte, che va da R2023b.
+minima = "R2026b";
+fv = fullfile(radice, 'componenti', 'yoloe', 'versione_matlab.txt');
+if isfile(fv), minima = strtrim(string(fileread(fv))); end
+if ismac && strcmp(computer('arch'), 'maci64'), minima = "R2023b"; end
+if isMATLABReleaseOlderThan(minima)
+    fprintf('[!!] MATLAB %s: serve %s o piu'' recente (Home > Help > Check for Updates).\n', ...
+        version('-release'), minima);
     problemi = problemi + 1;
 else
     fprintf('[ok] MATLAB %s\n', version('-release'));

@@ -1,4 +1,4 @@
-MODELLI (le reti YOLOE che riconoscono gli oggetti)
+MODELLI (cosa riconosce la rete YOLOE)
 
 oggetti     80 oggetti comuni: person, bottle, cup, cell phone, chair, laptop, ...
 frutta      apple, pear, orange, banana, lemon
@@ -9,10 +9,9 @@ Si usano per nome:
   Simulink:  doppio clic sul blocco Riconoscitore, campo "Modello"
   Elenco:    Riconoscitore.modelli()
 
-Ogni modello e' una cartella: non modificatela.
-  rete.mat          la rete
-  etichette.txt     le cose che riconosce, una per riga
-  +rete_<nome>/     pezzi della rete generati da MATLAB
+Ogni modello e' una cartella con un solo file, classi.mat: i nomi delle classi e
+le loro impronte (512 numeri per classe). La rete e' la stessa per tutti i modelli
+e sta in componenti/yoloe.
 
-Volete riconoscere altre cose? Chiedete al docente un modello nuovo:
-ve lo da' come cartella, da copiare qui dentro.
+Per creare un modello vostro, da nomi o da foto, usate insegna (vedete il README,
+"Insegnare oggetti nuovi"). Il modello nuovo compare qui come cartella.

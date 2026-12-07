@@ -1,15 +1,17 @@
-function Y = esegui_grafo(g, X)
+function varargout = esegui_grafo(g, varargin)
 %ESEGUI_GRAFO  Esegue una rete salvata come grafo.mat (pesi e operazioni come semplici numeri).
 %   Serve ai PC con un MATLAB piu' vecchio di quello che ha preparato i modelli:
 %   grafo.mat si apre con qualsiasi versione e qui si usano solo funzioni presenti
 %   da tempo (dlconv, maxpool, pagemtimes). Non serve modificarla.
 %
 %   g : contenuto di grafo.mat (struct)
-%   X : immagine [larghezza x altezza x 3] single in 0..1 (ordine ONNX invertito)
-%   Y : uscita della rete, [8400 x (4 + numero di etichette)]
+%   varargin : ingressi in ordine ONNX invertito (es. immagine [larghezza x altezza x 3] single 0..1)
+%   varargout: uscite della rete, nello stesso ordine del file ONNX
 
 V = g.valori;
-V{g.idIngresso} = X;
+if isfield(g, 'idIngressi'), idIn = g.idIngressi; else, idIn = g.idIngresso; end
+if isfield(g, 'idUscite'), idOut = g.idUscite; else, idOut = g.idUscita; end
+for j = 1:numel(varargin), V{idIn(j)} = varargin{j}; end
 for k = 1:numel(g.operazioni)
     i = g.ingressi{k};
     u = g.uscite{k};
@@ -66,5 +68,5 @@ for k = 1:numel(g.operazioni)
     end
     V{u(1)} = y;
 end
-Y = V{g.idUscita};
+varargout = V(idOut(1:max(nargout, 1)));
 end

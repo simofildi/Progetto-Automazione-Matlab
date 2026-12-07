@@ -65,18 +65,13 @@ classdef Riconoscitore < handle
 
         function ogg = rileva(obj, img)
         %RILEVA  Oggetti trovati nell'immagine (tabella, dal punteggio piu' alto).
-            if size(img, 3) == 1, img = repmat(img, 1, 1, 3); end
-            img = im2uint8(img);
             [h, w, ~] = size(img);
-            S = obj.Lato;
-            scala = min(S / h, S / w);
-            nh = floor(h * scala); nw = floor(w * scala);
-            dx = floor((S - nw) / 2); dy = floor((S - nh) / 2);
-            tela = uint8(114 * ones(S, S, 3));
-            % niente antialias: la rete e' addestrata con il ridimensionamento semplice
-            tela(dy + (1:nh), dx + (1:nw), :) = imresize(img, [nh nw], 'bilinear', 'Antialiasing', false);
+            [tela, scala, dx, dy] = letterbox640(img, obj.Lato);
 
-            if isstruct(obj.Rete)                                    % grafo.mat (MATLAB piu' vecchi)
+            if isstruct(obj.Rete) && isfield(obj.Rete, 'aperto')    % classi = impronte (testo o foto)
+                [R, C] = yoloe_aperta("rileva", tela);
+                Y = [R; 1 ./ (1 + exp(-(double(obj.Rete.E * C) + yoloe_aperta("bias"))))];
+            elseif isstruct(obj.Rete)                                % grafo.mat (Mac Intel)
                 Y = esegui_grafo(obj.Rete, permute(single(tela) / 255, [2 1 3])).';
             else                                                     % rete.mat (dlnetwork)
                 Y = extractdata(predict(obj.Rete, dlarray(single(tela) / 255, 'SSCB')));
@@ -152,14 +147,13 @@ classdef Riconoscitore < handle
     methods (Static)
         function nomi = modelli()
         %MODELLI  Elenca i modelli disponibili nella cartella modelli del kit.
-            d = dir(fullfile(cartellaModelli(), '*', 'rete.mat'));
+            d = [dir(fullfile(cartellaModelli(), '*', 'rete.mat')); dir(fullfile(cartellaModelli(), '*', 'classi.mat'))];
             nomi = string({d.folder});
             [~, nomi] = fileparts(nomi);
-            nomi = nomi(:);
+            nomi = unique(nomi(:));
             if nargout == 0
                 for n = nomi.'
-                    e = strip(splitlines(string(fileread(fullfile(cartellaModelli(), n, 'etichette.txt')))));
-                    e = e(e ~= "");
+                    e = Riconoscitore.etichetteDi(n);
                     fprintf('  %-12s %s\n', n, strjoin(e(1:min(end, 12)), ', ') + ...
                         string(repmat(', ...', 1, numel(e) > 12)));
                 end
@@ -169,8 +163,19 @@ classdef Riconoscitore < handle
 
         function e = etichetteDi(nome)
         %ETICHETTEDI  Le etichette di un modello, senza caricarlo: Riconoscitore.etichetteDi("frutta")
-            e = strip(splitlines(string(fileread(fullfile(cartellaModelli(), nome, 'etichette.txt')))));
-            e = e(e ~= "");
+            f = fullfile(cartellaModelli(), nome, 'classi.mat');
+            if isfile(f)
+                s = load(f, 'nomi');
+                e = strtrim(string(s.nomi(:)));
+            else
+                e = strip(splitlines(string(fileread(fullfile(cartellaModelli(), nome, 'etichette.txt')))));
+                e = e(e ~= "");
+            end
+        end
+
+        function c = cartellaDeiModelli()
+        %CARTELLADEIMODELLI  La cartella "modelli" del kit.
+            c = cartellaModelli();
         end
 
         function cartella = prepara(nome, fileOnnx, etichette, destinazione, copiaOnnx)
@@ -295,6 +300,14 @@ else
     cartella = fullfile(cartellaModelli(), nome);
 end
 [~, nomeCartella] = fileparts(cartella);
+fileClassi = fullfile(cartella, 'classi.mat');
+if isfile(fileClassi)                              % modello "aperto": classi = impronte
+    s = load(fileClassi);
+    etichette = strtrim(string(s.nomi(:)));
+    net = struct('aperto', true, 'E', single(s.impronte));
+    lato = 640;
+    return
+end
 file = fullfile(cartella, 'rete.mat');
 m = memoriaModelli();
 chiave = char(file);                              % percorso completo: copie diverse del kit non si confondono

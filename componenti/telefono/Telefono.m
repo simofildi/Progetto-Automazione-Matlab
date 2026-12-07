@@ -108,8 +108,10 @@ classdef Telefono < handle
             obj.ultimoNumero = n;
             if nargout > 1
                 s = obj.stato();
+                modo = 'video';
+                try, modo = char(obj.J('modoFrame')); catch, end
                 info = struct('numero', n, 'nuovo', nuovo, 'eta_ms', s.etaFrameMs, ...
-                    'fps', s.fps, 'collegato', s.collegato);
+                    'fps', s.fps, 'collegato', s.collegato, 'modo', modo);   % modo: video, foto o dati
             end
         end
 

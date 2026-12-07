@@ -10,7 +10,8 @@ const stato = {
   codice: "",
   id: idDispositivo(),
   pc: "",
-  modo: "video",       // "video" | "foto"
+  modo: "video",       // "video" | "foto" | "dati"
+  salvate: 0,          // modalita' Dati: foto inviate
   ciclo: 0,            // numero del ciclo di invio attivo (per fermare quelli vecchi)
   pausa: false,
   congelata: false,    // modalita' Foto: e' mostrata la foto scattata
@@ -72,6 +73,11 @@ function idDispositivo() {
     try { localStorage.setItem("matlabcam-id", id); } catch (e) { /* ok */ }
   }
   return id;
+}
+
+/** Invio di un fotogramma: dice anche a MATLAB in che modalita' e' il telefono. */
+function apiFrame() {
+  return api("frame") + "&modo=" + stato.modo;
 }
 
 function api(cosa) {
@@ -181,12 +187,19 @@ function impostaModo(modo) {
   stato.ciclo++;                                   // ferma il ciclo di invio in corso
   const seg = $("modo");
   seg.classList.toggle("foto", modo === "foto");
+  seg.classList.toggle("dati", modo === "dati");
   seg.querySelectorAll("button").forEach((b) => b.classList.toggle("attivo", b.dataset.modo === modo));
   scongela();
   $("btn-gira").style.visibility = stato.stream ? "visible" : "hidden";
   if (modo === "video") {
     stato.pausa = false;
     cicloInvio(stato.ciclo);
+  } else if (modo === "dati") {
+    $("video").classList.toggle("nascosto", !stato.stream);
+    $("cerco").classList.add("nascosto");
+    mostraMessaggio("Modalità Dati", "Ogni scatto viene salvato in MATLAB (avviate ACQUISISCI_DATI). " +
+      "Fotografate l'oggetto da angolazioni e distanze diverse.");
+    battito();
   } else {
     $("video").classList.toggle("nascosto", !stato.stream);
     mostraMessaggio("Scatta una foto", "MATLAB la analizza e qui compare il risultato.");
@@ -198,6 +211,10 @@ function impostaModo(modo) {
 
 /** Il pulsante centrale: pausa/riprendi (Video), scatta o nuova foto (Foto). */
 function premiCentrale() {
+  if (stato.modo === "dati") {
+    scattaDati();
+    return;
+  }
   if (stato.modo === "video") {
     stato.pausa = !stato.pausa;
     if (stato.pausa) $("pillola-info").textContent = "in pausa";
@@ -254,7 +271,8 @@ async function cicloInvio(mio) {
     }
     try {
       const blob = await (prossima || catturaJpeg(v, v.videoWidth, v.videoHeight));
-      const invio = fetch(api("frame"), { method: "POST", body: blob, headers: { "Content-Type": "image/jpeg" } });
+      if (stato.ciclo !== mio) break;              // nel frattempo e' cambiata la modalita'
+      const invio = fetch(api("frame") + "&modo=video", { method: "POST", body: blob, headers: { "Content-Type": "image/jpeg" } });
       prossima = catturaJpeg(v, v.videoWidth, v.videoHeight);   // in parallelo all'invio
       const r = await invio;
       const j = await r.json();
@@ -302,6 +320,10 @@ async function fotoScelta(e) {
   const img = $("foto");
   img.src = URL.createObjectURL(file);
   await img.decode();
+  if (stato.modo === "dati") {
+    inviaDati(await catturaJpeg(img, img.naturalWidth, img.naturalHeight));
+    return;
+  }
   congela();
   inviaFoto(await catturaJpeg(img, img.naturalWidth, img.naturalHeight));
 }
@@ -329,7 +351,7 @@ async function inviaFoto(blob) {
   mostraMessaggio("Invio al PC…", "");
   const t0 = performance.now();
   try {
-    const r = await fetch(api("frame"), { method: "POST", body: blob, headers: { "Content-Type": "image/jpeg" } });
+    const r = await fetch(apiFrame(), { method: "POST", body: blob, headers: { "Content-Type": "image/jpeg" } });
     const j = await r.json();
     if (!r.ok) { gestisciErrore(r.status, j); return; }
     stato.rtt = performance.now() - t0;
@@ -354,6 +376,38 @@ async function inviaFoto(blob) {
   } finally {
     stato.inAttesa = false;
     aggiornaCentrale();
+  }
+}
+
+// ------------------------------------------------------------------ modalita' Dati
+/** Scatta e invia subito (niente attesa del risultato): MATLAB salva la foto. */
+async function scattaDati() {
+  if (!stato.stream) { $("input-foto").click(); return; }
+  const v = $("video");
+  if (!v.videoWidth) return;
+  const l = $("lampo");
+  l.classList.add("acceso");
+  setTimeout(() => l.classList.remove("acceso"), 60);
+  vibra(20);
+  inviaDati(await catturaJpeg(v, v.videoWidth, v.videoHeight));
+}
+
+async function inviaDati(blob) {
+  try {
+    const r = await fetch(apiFrame(), { method: "POST", body: blob, headers: { "Content-Type": "image/jpeg" } });
+    const j = await r.json();
+    if (!r.ok) { gestisciErrore(r.status, j); return; }
+    stato.salvate++;
+    aggiornaPillole(j);
+    await attesa(400);                           // il tempo per MATLAB di salvarla e rispondere
+    const s = await battito(true);
+    if (s && s.risultato && s.risultato.titolo) {
+      mostraMessaggio(String(s.risultato.titolo), s.risultato.dettaglio ? String(s.risultato.dettaglio) : "");
+    } else {
+      mostraMessaggio(`${stato.salvate} foto inviate`, "MATLAB non risponde: è avviato ACQUISISCI_DATI?");
+    }
+  } catch (e) {
+    mostraMessaggio("Invio non riuscito", "Controlla il collegamento con il PC.");
   }
 }
 
@@ -403,7 +457,9 @@ function aggiornaPillole(j) {
   }
   p.className = "pillola vetro" + (stato.rtt > 800 ? " lenta" : "");
   $("pillola-testo").textContent = stato.pc;
-  if (stato.modo === "foto") {
+  if (stato.modo === "dati") {
+    $("pillola-info").textContent = `modalità dati · ${stato.salvate} scatti`;
+  } else if (stato.modo === "foto") {
     $("pillola-info").textContent = stato.rtt ? `foto inviata in ${Math.round(stato.rtt)} ms` : "modalità foto";
   } else if (!stato.pausa) {
     $("pillola-info").textContent = `${stato.fps.toFixed(1)} foto/s · ${Math.round(stato.rtt)} ms`;

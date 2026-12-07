@@ -10,6 +10,19 @@ telefono/          collegamento telefono <-> PC
 
 riconoscimento/    riconoscimento di oggetti
   Riconoscitore.m    la classe che usate:  r = Riconoscitore("frutta");  ogg = r.rileva(img);
+  insegna.m          crea un modello da nomi e/o da foto:  insegna("dpi", Testo=[...], Dati="...")
+  cerca_parole.m     cerca le parole inglesi che si possono usare come classi
+  yoloe_aperta.m     fa girare la rete; letterbox640.m prepara l'immagine; esegui_grafo.m (Mac Intel)
+
+yoloe/             la rete YOLOE, uguale per tutti i modelli
+  rete_aperta/, rete_impronta/       le reti per Deep Learning Toolbox
+  grafo_aperta.mat, grafo_impronta.mat   le stesse reti per i Mac con processore Intel
+  vocabolario.mat    le impronte di circa 4600 parole inglesi
+  bias.mat, versione_matlab.txt
+
+dati/              per insegnare oggetti nuovi con le foto
+  etichettatore.m    la finestra di ETICHETTA_FOTO (riquadri e classi)
+  leggi_dataset.m    legge una cartella di foto in formato YOLO
 
 simulink/          funzioni chiamate dai tre blocchi di blocchi_telefono.slx
   telefono_fotocamera.m, riconoscitore_simulink.m, telefono_schermo.m   (una per blocco)
